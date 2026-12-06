@@ -2,7 +2,7 @@ import os
 
 from django.core.management.base import BaseCommand, CommandError
 
-from accounts.emails import send_invitation
+from accounts.emails import send_invitation, set_password_url
 from accounts.models import Role, User
 
 
@@ -36,5 +36,10 @@ class Command(BaseCommand):
             self.stdout.write(self.style.SUCCESS(f"Created Master Admin {email} with the password from the environment."))
             self.stdout.write("Remove MASTER_ADMIN_PASSWORD from the environment now that the account exists.")
         else:
-            send_invitation(user)
-            self.stdout.write(self.style.SUCCESS(f"Created Master Admin {email}; a set-password link was emailed."))
+            try:
+                send_invitation(user)
+            except Exception as exc:  # email not set up yet: don't block the site from starting
+                self.stdout.write(self.style.WARNING(f"Created Master Admin {email}, but the email could not be sent ({exc})."))
+                self.stdout.write(f"SET-PASSWORD LINK: {set_password_url(user, user.preferred_language)}")
+            else:
+                self.stdout.write(self.style.SUCCESS(f"Created Master Admin {email}; a set-password link was emailed."))

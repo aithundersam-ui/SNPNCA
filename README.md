@@ -23,18 +23,18 @@ Code: `qa/assistant.py`, `qa/search.py`, `qa/llm.py`, `qa/processing.py`. Tests:
 
 ## Deploying on a VPS
 
-1. Point your domain's DNS A record at the server and install Docker.
-2. Copy this folder to the server, then:
-   ```bash
-   cp .env.example .env
-   # edit .env: domain, secret key, database password, Master Admin email, SMTP, ANTHROPIC_API_KEY
-   python3 -c "import secrets; print(secrets.token_urlsafe(50))"   # use for DJANGO_SECRET_KEY
-   docker compose up -d --build
-   ```
-3. On first start the `web` container runs migrations and **seeds the first Master Admin** from `MASTER_ADMIN_EMAIL`. With no `MASTER_ADMIN_PASSWORD`, a set-password link is emailed (recommended). Running it again does nothing once a Master Admin exists.
-4. Log in at `https://your-domain/fr/account/login/`, fill in the home page text (Admin panel → Home page), upload PDFs, and import members.
+Tested target: Hetzner Cloud CX23 (2 vCPU, 4 GB RAM, 40 GB disk), Ubuntu 24.04. The site with the translator uses about 2-3 GB of RAM and 6-8 GB of disk.
 
-Data lives in the Docker volumes `pgdata` (database) and `media` (PDFs and images). Back up both, e.g. nightly `docker compose exec db pg_dump -U snpnca snpnca > backup.sql` plus a copy of the `media` volume.
+1. Point the domain's DNS at the server: an `A` record for `@` and one for `www`, both with the server's IPv4 address.
+2. On the server, as root:
+   ```bash
+   git clone https://github.com/aithundersam-ui/snpnca.git /opt/snpnca && bash /opt/snpnca/deploy/install.sh
+   ```
+   It installs Docker, a firewall and 2 GB of swap, asks for the domain, Master Admin email and Brevo SMTP login, writes `.env` (random secret key and database password), starts everything with HTTPS, and sets up nightly backups.
+3. On first start the **first Master Admin** is created from `MASTER_ADMIN_EMAIL` and a set-password link is emailed. If email isn't working yet, the installer prints the link instead.
+4. To copy the content entered on the Mac preview: on the Mac run `~/SNPNCA/mac/export-data.sh`, copy `~/Desktop/snpnca-data.tar.gz` to the server (`scp ~/Desktop/snpnca-data.tar.gz root@SERVER:/root/`), then `bash /opt/snpnca/deploy/restore.sh /root/snpnca-data.tar.gz`. This replaces the server's data, accounts included.
+
+Later: `bash /opt/snpnca/deploy/update.sh` pulls the latest code and restarts (after a backup). Backups (`deploy/backup.sh`, nightly at 03:15) go to `/root/snpnca-backups` and keep 14 days; also turn on the provider's server backups so a copy lives off the server. Data lives in the Docker volumes `pgdata` (database) and `media` (PDFs and images).
 
 ## Local preview on a Mac
 
